@@ -688,7 +688,7 @@ body, button, input, select, textarea { font-weight: 700; }
 
   <!-- 앱 버전 -->
   <div style="text-align:center;padding:8px 0;font-size:11px;color:var(--border);">
-    출퇴근 기록 앱 v2.2 · Made with ❤️
+    출퇴근 기록 앱 v2.3 · Made with ❤️
   </div>
 
 </div>
@@ -1839,7 +1839,7 @@ function backupData(){
     records:  JSON.parse(localStorage.getItem('esop_records') ||'[]'),
     tasks:    JSON.parse(localStorage.getItem('esop_tasks2')  ||'[]'),
     settings: JSON.parse(localStorage.getItem('esop_settings')||'{}'),
-    version:  '2.2',
+    version:  '2.3',
     exported: new Date().toISOString()
   };
   const json = JSON.stringify(data);
