@@ -322,6 +322,8 @@ body, button, input, select, textarea { font-weight: 700; }
     <button class="save-btn" id="saveUrlBtn" onclick="saveSettings()">저장</button>
     <button id="sendAllBtn" onclick="sendAllToSheet()" style="width:100%;margin-top:10px;background:#f0eeff;border:1.5px solid #c8c0f5;color:var(--accent);border-radius:12px;padding:12px;font-family:'Noto Sans KR',sans-serif;font-size:14px;font-weight:900;cursor:pointer;">📤 전체 기록 시트로 다시 보내기</button>
     <div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5;">시트에 빠진 기록이 있을 때 눌러주세요. 같은 날짜는 덮어써서 중복되지 않아요.</div>
+    <button id="loadRecBtn" onclick="loadRecordsFromSheet()" style="width:100%;margin-top:10px;background:#e9f7ef;border:1.5px solid #a8dcbc;color:#0f7a43;border-radius:12px;padding:12px;font-family:'Noto Sans KR',sans-serif;font-size:14px;font-weight:900;cursor:pointer;">📥 시트에서 출퇴근 기록 불러오기</button>
+    <div style="font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5;">앱 기록이 지워졌을 때 눌러주세요. 앱에 없는 날짜만 채워 넣고, 이미 있는 기록은 바꾸지 않아요.</div>
   </div>
 
   <div class="card">
@@ -1790,6 +1792,45 @@ async function loadTasksFromSheet(auto){
   }
 }
 
+// 시트에 있는 출퇴근 기록을 앱으로 불러오기 (앱에 없는 날짜·빈 칸만 채움, 기존 기록은 그대로)
+let _loadingRec=false;
+async function loadRecordsFromSheet(){
+  const url=settings.scriptUrl;
+  if(!url){ showToast('먼저 위 칸에 구글 시트 URL을 넣고 저장해주세요','error'); return; }
+  if(_loadingRec) return;
+  _loadingRec=true;
+  const btn=document.getElementById('loadRecBtn'), label=btn.textContent;
+  btn.textContent='☁️ 불러오는 중…';
+  try{
+    const res=await fetch(url+(url.includes('?')?'&':'?')+'action=getRecords');
+    const data=await res.json();
+    if(data.result!=='success' || !Array.isArray(data.records)) throw new Error('bad');
+    let added=0, filled=0;
+    data.records.forEach(r=>{
+      if(!r || !/^\d{4}-\d{2}-\d{2}$/.test(r.date||'')) return;
+      if(!r.in && !r.out) return;
+      const e=getEntry(r.date);
+      if(!e){
+        const t=getTaskForDate(r.date);
+        records.push({date:r.date, in:r.in||null, out:r.out||null, task:t?.name||''});
+        added++;
+      } else {
+        let ch=false;
+        if(!e.in && r.in){ e.in=r.in; ch=true; }
+        if(!e.out && r.out){ e.out=r.out; ch=true; }
+        if(ch) filled++;
+      }
+    });
+    records.sort((a,b)=>a.date<b.date?1:-1);
+    saveRecords(); updateHomeUI();
+    try{ renderCal(); }catch(e){}
+    showToast(added||filled?`✅ 기록 ${added}일 추가${filled?`, ${filled}일 빈 칸 채움`:''}`:'앱에 이미 모든 기록이 있어요','success');
+  }catch(e){
+    showToast('불러오기 실패 — 도움말의 Apps Script 코드를 최신으로 바꾸고 새 버전으로 배포했는지 확인해주세요','error');
+  }
+  btn.textContent=label; _loadingRec=false;
+}
+
 // ══════════════════════════════════════════
 // 백업 / 복원
 // ══════════════════════════════════════════
@@ -2244,6 +2285,32 @@ function doGet(e) {
         rng.setValues(rows);
       }
       return jsonOut({ result: 'success', count: tasks.length });
+    }
+
+    // ── 출퇴근 기록 불러오기 (앱 복원용) ──
+    //    ?action=getRecords → 시트에 있는 출퇴근 기록 전체 반환
+    if (action === 'getRecords') {
+      const sh = getRecordSheet();
+      const last = sh.getLastRow();
+      if (last < 5) return jsonOut({ result: 'success', records: [] });
+      const vals = sh.getRange(5, 1, last - 4, 3).getValues();
+      const disp = sh.getRange(5, 1, last - 4, 3).getDisplayValues();
+      const fixT = s => {
+        const m = String(s || '').trim().match(/^(\\d{1,2}):(\\d{2})/);
+        return m ? m[1].padStart(2, '0') + ':' + m[2] : '';
+      };
+      const map = {};
+      vals.forEach((r, i) => {
+        const date = toDateKey(r[0]);
+        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) return;
+        const inT = fixT(disp[i][1]), outT = fixT(disp[i][2]);
+        const cur = map[date] || { date: date, in: '', out: '' };
+        if (inT)  cur.in  = inT;
+        if (outT) cur.out = outT;
+        map[date] = cur;
+      });
+      const records = Object.keys(map).sort().map(k => map[k]);
+      return jsonOut({ result: 'success', records: records });
     }
 
     if (action === 'getTasks') {
