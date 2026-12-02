@@ -224,6 +224,26 @@ input::placeholder { color: var(--border); }
 
 /* ── 앱 내 날짜 선택기 ── */
 .date-pick { cursor: pointer; }
+/* 앱 내 시간 선택기 (오전/오후가 어느 기종에서나 확실히 보이도록) */
+.tp-overlay { position: fixed; inset: 0; background: rgba(20,22,40,0.45); display: none; align-items: center; justify-content: center; z-index: 9999; padding: 16px; }
+.tp-overlay.show { display: flex; }
+.tp-box { background: #fff; border-radius: 16px; width: 100%; max-width: 340px; padding: 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); font-family: 'Noto Sans KR', sans-serif; }
+.tp-title { font-size: 13px; color: var(--muted); font-weight: 700; text-align: center; }
+.tp-preview { font-size: 30px; font-weight: 900; text-align: center; color: var(--text); margin: 4px 0 12px; letter-spacing: 0.5px; }
+.tp-preview b { color: var(--accent); margin-right: 6px; }
+.tp-label { font-size: 12px; color: var(--muted); font-weight: 700; margin: 10px 0 6px; }
+.tp-ampm { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tp-ampm button { padding: 13px 0; font-size: 17px; }
+.tp-grid { display: grid; gap: 6px; }
+.tp-grid.h { grid-template-columns: repeat(6, 1fr); }
+.tp-grid.t { grid-template-columns: repeat(6, 1fr); }
+.tp-grid.o { grid-template-columns: repeat(10, 1fr); }
+.tp-box button.tp-b { border: 2px solid #d5d8e3; background: #fff; color: #9aa0b0; border-radius: 10px; padding: 9px 0; font-size: 15px; font-weight: 500; font-family: inherit; cursor: pointer; }
+.tp-box button.tp-b.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 900; box-shadow: 0 2px 8px rgba(91,80,214,0.35); }
+.tp-ampm button.tp-b.on::before { content: '✓ '; }
+.tp-foot { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; margin-top: 16px; }
+.tp-foot button { border-radius: 12px; padding: 12px 0; font-size: 14px; font-weight: 900; font-family: inherit; cursor: pointer; border: 1.5px solid var(--border); background: #f8f9fd; color: var(--muted); }
+.tp-foot #tpOk { background: var(--accent); border-color: var(--accent); color: #fff; }
 .dp-overlay { position: fixed; inset: 0; background: rgba(20,22,40,0.45); display: none; align-items: center; justify-content: center; z-index: 9999; padding: 16px; }
 .dp-overlay.show { display: flex; }
 .dp-box { background: #fff; border-radius: 16px; width: 100%; max-width: 340px; padding: 16px; box-shadow: 0 10px 40px rgba(0,0,0,0.2); }
@@ -380,11 +400,11 @@ body, button, input, select, textarea { font-weight: 700; }
         <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:12px;">
           <div>
             <div style="font-size:12px;color:var(--muted);margin-bottom:5px;">출근 시간</div>
-            <input type="time" id="editIn" style="width:100%;background:#fff;border:1.5px solid var(--border);border-radius:10px;padding:11px 12px;color:var(--text);font-size:16px;outline:none;" />
+            <input type="text" id="editIn" class="time-pick" readonly inputmode="none" placeholder="--:--" style="cursor:pointer;width:100%;background:#fff;border:1.5px solid var(--border);border-radius:10px;padding:11px 12px;color:var(--text);font-size:16px;outline:none;" />
           </div>
           <div>
             <div style="font-size:12px;color:var(--muted);margin-bottom:5px;">퇴근 시간</div>
-            <input type="time" id="editOut" style="width:100%;background:#fff;border:1.5px solid var(--border);border-radius:10px;padding:11px 12px;color:var(--text);font-size:16px;outline:none;" />
+            <input type="text" id="editOut" class="time-pick" readonly inputmode="none" placeholder="--:--" style="cursor:pointer;width:100%;background:#fff;border:1.5px solid var(--border);border-radius:10px;padding:11px 12px;color:var(--text);font-size:16px;outline:none;" />
           </div>
         </div>
         <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:16px;">
@@ -398,11 +418,11 @@ body, button, input, select, textarea { font-weight: 700; }
           <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:8px;">
             <div>
               <div style="font-size:12px;color:var(--muted);margin-bottom:5px;">외출 시간</div>
-              <input type="time" id="editOutingOut" style="width:100%;background:#fff;border:1.5px solid var(--border);border-radius:10px;padding:11px 12px;color:var(--text);font-size:16px;outline:none;" />
+              <input type="text" id="editOutingOut" class="time-pick" readonly inputmode="none" placeholder="--:--" style="cursor:pointer;width:100%;background:#fff;border:1.5px solid var(--border);border-radius:10px;padding:11px 12px;color:var(--text);font-size:16px;outline:none;" />
             </div>
             <div>
               <div style="font-size:12px;color:var(--muted);margin-bottom:5px;">복귀 시간</div>
-              <input type="time" id="editOutingBack" style="width:100%;background:#fff;border:1.5px solid var(--border);border-radius:10px;padding:11px 12px;color:var(--text);font-size:16px;outline:none;" />
+              <input type="text" id="editOutingBack" class="time-pick" readonly inputmode="none" placeholder="--:--" style="cursor:pointer;width:100%;background:#fff;border:1.5px solid var(--border);border-radius:10px;padding:11px 12px;color:var(--text);font-size:16px;outline:none;" />
             </div>
           </div>
           <input type="text" id="editOutingMemo" placeholder="사유 메모 (선택, 예: 하원)" style="width:100%;background:#fff;border:1.5px solid var(--border);border-radius:10px;padding:11px 12px;color:var(--text);font-size:14px;outline:none;margin-bottom:10px;" />
@@ -688,7 +708,7 @@ body, button, input, select, textarea { font-weight: 700; }
 
   <!-- 앱 버전 -->
   <div style="text-align:center;padding:8px 0;font-size:11px;color:var(--border);">
-    출퇴근 기록 앱 v2.3 · Made with ❤️
+    출퇴근 기록 앱 v2.4 · Made with ❤️
   </div>
 
 </div>
@@ -1839,7 +1859,7 @@ function backupData(){
     records:  JSON.parse(localStorage.getItem('esop_records') ||'[]'),
     tasks:    JSON.parse(localStorage.getItem('esop_tasks2')  ||'[]'),
     settings: JSON.parse(localStorage.getItem('esop_settings')||'{}'),
-    version:  '2.3',
+    version:  '2.4',
     exported: new Date().toISOString()
   };
   const json = JSON.stringify(data);
@@ -2428,12 +2448,70 @@ if(settings.scriptUrl){ if(taskList.length===0) loadTasksFromSheet(true); else s
   });
 })();
 
-// 시간 입력칸 아무 곳이나 눌러도 시계 선택창 열기
-document.addEventListener('click',e=>{
-  const el=e.target.closest('input[type="time"]');
-  if(!el) return;
-  try{ if(typeof el.showPicker==='function') el.showPicker(); }catch(_){}
-});
+// ══════════════════════════════════════════
+// 앱 내 시간 선택기 — 오전/오후를 버튼으로 크게 보여줌 (기종마다 다른 기본 시계 대신)
+// 칸에는 24시간 형식(예: 17:10)으로 저장돼요
+// ══════════════════════════════════════════
+(function(){
+  const ov=document.createElement('div');
+  ov.className='tp-overlay';
+  const hs=[1,2,3,4,5,6,7,8,9,10,11,12].map(h=>`<button class="tp-b" data-h="${h}">${h}</button>`).join('');
+  const ts=[0,1,2,3,4,5].map(t=>`<button class="tp-b" data-t="${t}">${t}</button>`).join('');
+  const os=[0,1,2,3,4,5,6,7,8,9].map(o=>`<button class="tp-b" data-o="${o}">${o}</button>`).join('');
+  ov.innerHTML=`<div class="tp-box">
+    <div class="tp-title" id="tpTitle">시간 선택</div>
+    <div class="tp-preview" id="tpPrev"></div>
+    <div class="tp-ampm"><button class="tp-b" data-ap="am">오전</button><button class="tp-b" data-ap="pm">오후</button></div>
+    <div class="tp-label">시</div><div class="tp-grid h">${hs}</div>
+    <div class="tp-label">분 (십의 자리)</div><div class="tp-grid t">${ts}</div>
+    <div class="tp-label">분 (일의 자리)</div><div class="tp-grid o">${os}</div>
+    <div class="tp-foot"><button id="tpClear">지우기</button><button id="tpCancel">취소</button><button id="tpOk">확인</button></div>
+  </div>`;
+  document.body.appendChild(ov);
+  let target=null, ap='am', h=9, t=0, o=0;
+  const p2=n=>String(n).padStart(2,'0');
+  function draw(){
+    ov.querySelectorAll('[data-ap]').forEach(b=>b.classList.toggle('on',b.dataset.ap===ap));
+    ov.querySelectorAll('[data-h]').forEach(b=>b.classList.toggle('on',+b.dataset.h===h));
+    ov.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',+b.dataset.t===t));
+    ov.querySelectorAll('[data-o]').forEach(b=>b.classList.toggle('on',+b.dataset.o===o));
+    document.getElementById('tpPrev').innerHTML=`<b>${ap==='am'?'오전':'오후'}</b>${h}:${t}${o}`;
+  }
+  function to24(){ let H=h%12; if(ap==='pm') H+=12; return `${p2(H)}:${t}${o}`; }
+  function open(el){
+    target=el;
+    let H, M;
+    const m=String(el.value||'').match(/^(\d{1,2}):(\d{2})/);
+    if(m){ H=+m[1]; M=+m[2]; } else { const n=new Date(); H=n.getHours(); M=n.getMinutes(); }
+    ap=H>=12?'pm':'am'; h=H%12||12; t=Math.floor(M/10); o=M%10;
+    const lab=el.parentElement && el.parentElement.querySelector('div');
+    document.getElementById('tpTitle').textContent=(lab&&lab!==el)?lab.textContent:'시간 선택';
+    draw(); ov.classList.add('show');
+  }
+  function close(){ ov.classList.remove('show'); target=null; }
+  function set(v){
+    if(!target) return;
+    const el=target; el.value=v; close();
+    el.dispatchEvent(new Event('input',{bubbles:true}));
+    el.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+  document.addEventListener('click',e=>{
+    const el=e.target.closest('.time-pick');
+    if(!el) return;
+    e.preventDefault(); el.blur(); open(el);
+  });
+  ov.addEventListener('click',e=>{
+    if(e.target===ov) return close();
+    const b=e.target.closest('button'); if(!b) return;
+    if(b.dataset.ap){ ap=b.dataset.ap; return draw(); }
+    if(b.dataset.h){ h=+b.dataset.h; return draw(); }
+    if(b.dataset.t){ t=+b.dataset.t; return draw(); }
+    if(b.dataset.o){ o=+b.dataset.o; return draw(); }
+    if(b.id==='tpOk') return set(to24());
+    if(b.id==='tpClear') return set('');
+    if(b.id==='tpCancel') return close();
+  });
+})();
 </script>
 </body>
 </html>
