@@ -234,11 +234,9 @@ input::placeholder { color: var(--border); }
 .tp-title { color: #fff; font-size: 15px; font-weight: 900; }
 .tp-wheels { position: relative; display: grid; grid-template-columns: 1.2fr 1fr 1fr; height: 220px; margin-top: 8px; }
 .tp-band { position: absolute; left: 4px; right: 4px; top: 88px; height: 44px; background: #3a3a3c; border-radius: 12px; pointer-events: none; }
-.tp-col { position: relative; height: 220px; overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+.tp-col { position: relative; height: 220px; overflow: hidden; touch-action: none; cursor: grab;
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 30%, #000 70%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 30%, #000 70%, transparent 100%); }
-.tp-col::-webkit-scrollbar { display: none; }
-.tp-col .pad { height: 88px; }
-.tp-it { height: 44px; line-height: 44px; text-align: center; scroll-snap-align: center; color: #8e8e93; font-size: 22px; cursor: pointer; user-select: none; -webkit-user-select: none; transition: color .1s, font-size .1s; }
+.tp-it { position: absolute; left: 0; right: 0; top: 88px; height: 44px; line-height: 44px; text-align: center; color: #8e8e93; font-size: 22px; user-select: none; -webkit-user-select: none; will-change: transform; }
 .tp-it.on { color: #fff; font-size: 28px; font-weight: 700; }
 .tp-clear { display: block; margin: 10px auto 0; background: none; border: none; color: #ff453a; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; padding: 6px 10px; }
 .dp-overlay { position: fixed; inset: 0; background: rgba(20,22,40,0.45); display: none; align-items: center; justify-content: center; z-index: 9999; padding: 16px; }
@@ -780,7 +778,7 @@ function isOff(ds){ const d=new Date(ds+'T00:00:00').getDay(); return d===0||d==
 // 상태
 // ══════════════════════════════════════════
 // 앱 버전 = 마지막 업데이트 날짜 (앱을 고칠 때 이 날짜만 바꾸면 홈·도움말·백업에 모두 반영돼요)
-const APP_VERSION = '2026.12.08';
+const APP_VERSION = '2026.12.10';
 let settings = JSON.parse(localStorage.getItem('esop_settings')||'{}');
 let records  = JSON.parse(localStorage.getItem('esop_records') ||'[]');
 let taskList = JSON.parse(localStorage.getItem('esop_tasks2')  ||'[]');
@@ -2455,41 +2453,97 @@ if(settings.scriptUrl){ if(taskList.length===0) loadTasksFromSheet(true); else s
 })();
 
 // ══════════════════════════════════════════
-// 앱 내 시간 선택기 — 휠(드럼) 방식 (오전/오후 · 시 · 분을 위아래로 굴려서 선택)
-// 칸에는 24시간 형식(예: 17:10)으로 저장돼요
+// 앱 내 시간 선택기 — 휠(드럼) 방식, 끝없이 이어짐 (59 다음 00, 12 다음 1, 오후 다음 오전)
+// 손가락을 빠르게 튕기면 숫자가 휘리릭 돌아가요. 칸에는 24시간 형식(예: 17:10)으로 저장돼요
 // ══════════════════════════════════════════
 (function(){
-  const IH=44; // 한 칸 높이(px)
+  const IH=44;          // 한 칸 높이(px)
+  const SLOTS=4;        // 가운데 위·아래로 그릴 칸 수
+  const FLING=2.6;      // 튕길 때 더 멀리 가는 정도 (클수록 휘리릭)
+  const DRAG=1.15;      // 끌 때 손가락보다 살짝 더 빨리 움직임
   const COLS={
     ap:['오전','오후'],
     h:[1,2,3,4,5,6,7,8,9,10,11,12],
     m:Array.from({length:60},(_,i)=>String(i).padStart(2,'0'))
   };
+  const mod=(a,n)=>((a%n)+n)%n;
   const ov=document.createElement('div');
   ov.className='tp-overlay';
-  const col=(k)=>`<div class="tp-col" data-k="${k}"><div class="pad"></div>${COLS[k].map((v,i)=>`<div class="tp-it" data-i="${i}">${v}</div>`).join('')}<div class="pad"></div></div>`;
+  const col=k=>`<div class="tp-col" data-k="${k}">${Array.from({length:SLOTS*2+1},()=>'<div class="tp-it"></div>').join('')}</div>`;
   ov.innerHTML=`<div class="tp-box">
     <div class="tp-top"><button id="tpCancel">취소</button><span class="tp-title" id="tpTitle">시간 선택</span><button id="tpOk">확인</button></div>
     <div class="tp-wheels"><div class="tp-band"></div>${col('ap')}${col('h')}${col('m')}</div>
     <button class="tp-clear" id="tpClear">시간 지우기</button>
   </div>`;
   document.body.appendChild(ov);
-  const cols={}; ov.querySelectorAll('.tp-col').forEach(c=>cols[c.dataset.k]=c);
-  const idx=k=>Math.max(0,Math.min(COLS[k].length-1,Math.round(cols[k].scrollTop/IH)));
-  function mark(k){
-    const i=idx(k);
-    cols[k].querySelectorAll('.tp-it').forEach(el=>el.classList.toggle('on',+el.dataset.i===i));
-  }
-  function go(k,i,smooth){
-    cols[k].scrollTo({top:i*IH,behavior:smooth?'smooth':'auto'});
-    if(!smooth) mark(k);
-  }
-  Object.keys(cols).forEach(k=>{
-    let raf=0;
-    cols[k].addEventListener('scroll',()=>{ cancelAnimationFrame(raf); raf=requestAnimationFrame(()=>mark(k)); },{passive:true});
-    // 글자를 누르면 그 칸으로 굴러감
-    cols[k].addEventListener('click',e=>{ const it=e.target.closest('.tp-it'); if(it) go(k,+it.dataset.i,true); });
+
+  const W={}; // 휠 상태: pos = 가운데에 있는 칸 번호(소수 가능)
+  ov.querySelectorAll('.tp-col').forEach(el=>{
+    const k=el.dataset.k;
+    W[k]={el, k, items:COLS[k], pos:0, anim:0, its:[...el.querySelectorAll('.tp-it')]};
   });
+
+  function draw(w){
+    const n=w.items.length, base=Math.round(w.pos), frac=w.pos-base;
+    w.its.forEach((it,j)=>{
+      const k=j-SLOTS, d=k-frac;                 // 가운데로부터 떨어진 칸 수
+      it.textContent=w.items[mod(base+k,n)];
+      it.style.transform=`translateY(${d*IH}px) scale(${1-Math.min(Math.abs(d),3)*0.06})`;
+      it.style.opacity=String(1-Math.min(Math.abs(d),3.5)*0.22);
+      it.classList.toggle('on',k===0 && Math.abs(frac)<0.5);
+    });
+  }
+  const sel=w=>mod(Math.round(w.pos),w.items.length);
+
+  // 목표 칸까지 부드럽게 굴러가기 (멀수록 조금 더 오래, 끝에서 천천히 멈춤)
+  function rollTo(w,target){
+    cancelAnimationFrame(w.anim);
+    const from=w.pos, dist=target-from;
+    if(Math.abs(dist)<0.001){ w.pos=target; return draw(w); }
+    const dur=Math.min(1400, 220+Math.sqrt(Math.abs(dist))*170);
+    const t0=performance.now();
+    const step=now=>{
+      const t=Math.min(1,(now-t0)/dur), e=1-Math.pow(1-t,3); // 감속
+      w.pos=from+dist*e; draw(w);
+      if(t<1) w.anim=requestAnimationFrame(step);
+      else w.pos=Math.round(w.pos);
+    };
+    w.anim=requestAnimationFrame(step);
+  }
+
+  // 손가락/마우스로 끌기 + 튕기기
+  Object.values(W).forEach(w=>{
+    let y0=0, p0=0, hist=[], down=false, moved=false;
+    const start=y=>{ cancelAnimationFrame(w.anim); down=true; moved=false; y0=y; p0=w.pos; hist=[{y,t:performance.now()}]; };
+    const move=y=>{
+      if(!down) return;
+      if(Math.abs(y-y0)>4) moved=true;
+      w.pos=p0-(y-y0)/IH*DRAG; draw(w);
+      const t=performance.now(); hist.push({y,t});
+      while(hist.length>2 && t-hist[0].t>100) hist.shift();
+    };
+    const end=(y,tapEl)=>{
+      if(!down) return; down=false;
+      if(!moved){ // 그냥 톡 누른 경우 → 누른 칸으로 이동
+        const r=w.el.getBoundingClientRect(), k=Math.round((y-r.top-88-IH/2)/IH);
+        return rollTo(w,Math.round(w.pos)+k);
+      }
+      const a=hist[0], b=hist[hist.length-1], dt=Math.max(1,b.t-a.t);
+      const v=-(b.y-a.y)/IH*DRAG/dt;            // 칸/ms (위로 밀면 +)
+      const extra=Math.abs(v)>0.002 ? v*Math.abs(v)*FLING*4500 : 0; // 빠를수록 훨씬 멀리
+      rollTo(w,Math.round(w.pos+Math.max(-180,Math.min(180,extra))));
+    };
+    w.el.addEventListener('touchstart',e=>start(e.touches[0].clientY),{passive:true});
+    w.el.addEventListener('touchmove',e=>{ e.preventDefault(); move(e.touches[0].clientY); },{passive:false});
+    w.el.addEventListener('touchend',e=>end(e.changedTouches[0].clientY));
+    w.el.addEventListener('touchcancel',e=>end(e.changedTouches[0].clientY));
+    w.el.addEventListener('mousedown',e=>{ e.preventDefault(); start(e.clientY);
+      const mm=ev=>move(ev.clientY), mu=ev=>{ end(ev.clientY); window.removeEventListener('mousemove',mm); window.removeEventListener('mouseup',mu); };
+      window.addEventListener('mousemove',mm); window.addEventListener('mouseup',mu);
+    });
+    w.el.addEventListener('wheel',e=>{ e.preventDefault(); rollTo(w,Math.round(w.pos)+(e.deltaY>0?1:-1)); },{passive:false});
+  });
+
   let target=null;
   function open(el){
     target=el;
@@ -2498,9 +2552,9 @@ if(settings.scriptUrl){ if(taskList.length===0) loadTasksFromSheet(true); else s
     if(m){ H=+m[1]; M=+m[2]; } else { const n=new Date(); H=n.getHours(); M=n.getMinutes(); }
     const lab=el.parentElement && el.parentElement.querySelector('div');
     document.getElementById('tpTitle').textContent=(lab&&lab!==el)?lab.textContent:'시간 선택';
+    const setW=(k,i)=>{ cancelAnimationFrame(W[k].anim); W[k].pos=i; draw(W[k]); };
+    setW('ap',H>=12?1:0); setW('h',(H%12||12)-1); setW('m',M);
     ov.classList.add('show');
-    // 화면에 보인 뒤 위치를 맞춰야 정확해요
-    requestAnimationFrame(()=>{ go('ap',H>=12?1:0); go('h',(H%12||12)-1); go('m',M); });
   }
   function close(){ ov.classList.remove('show'); target=null; }
   function set(v){
@@ -2510,8 +2564,8 @@ if(settings.scriptUrl){ if(taskList.length===0) loadTasksFromSheet(true); else s
     el.dispatchEvent(new Event('change',{bubbles:true}));
   }
   function to24(){
-    let H=(idx('h')+1)%12; if(idx('ap')===1) H+=12;
-    return `${String(H).padStart(2,'0')}:${COLS.m[idx('m')]}`;
+    let H=(sel(W.h)+1)%12; if(sel(W.ap)===1) H+=12;
+    return `${String(H).padStart(2,'0')}:${COLS.m[sel(W.m)]}`;
   }
   document.addEventListener('click',e=>{
     const el=e.target.closest('.time-pick');
