@@ -84,15 +84,15 @@ body { background: var(--bg); color: var(--text); font-family: 'Noto Sans KR', s
 .btn-icon { font-size: 28px; } .btn-label { font-size: 18px; font-weight: 900; } .btn-sub { font-size: 10px; opacity: 0.6; }
 
 /* ── 오늘 기록 ── */
-/* 점심 차감 켜기/끄기 — 가끔 쓰는 기능이라 작게 (줄을 누르면 바뀜) */
-.lunch-tg { display: flex; width: 100%; justify-content: flex-end; align-items: center; gap: 6px; margin-top: 4px; padding: 6px 0 2px; border: none; background: none; font-family: 'Noto Sans KR', sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* 점심 차감 1시간/30분/없음 — 가끔 쓰는 기능이라 작게, 원하는 칸을 바로 누름 */
+.lunch-tg { display: flex; justify-content: flex-end; align-items: center; gap: 6px; margin-top: 6px; padding: 2px 0; font-family: 'Noto Sans KR', sans-serif; }
 .lunch-tg .lt-txt { font-size: 11px; font-weight: 700; color: var(--muted); }
-.lunch-tg .lt-sw { position: relative; display: inline-block; width: 30px; height: 17px; border-radius: 9px; background: #00b87a; transition: background .15s; }
-.lunch-tg .lt-st { display: none; }
-.lunch-tg .lt-knob { position: absolute; top: 2px; right: 2px; width: 13px; height: 13px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.25); transition: right .15s; }
-.lunch-tg.off .lt-txt { color: #c0392b; }
-.lunch-tg.off .lt-sw { background: #c9ccd6; }
-.lunch-tg.off .lt-knob { right: 15px; }
+.lunch-tg .lt-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: #fff; }
+.lunch-tg .lt-seg button { border: none; background: none; padding: 4px 8px; font-family: inherit; font-size: 11px; font-weight: 700; color: #a0a4b4; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.lunch-tg .lt-seg button + button { border-left: 1px solid var(--border); }
+.lunch-tg .lt-seg button.on { background: #00b87a; color: #fff; font-weight: 900; }
+.lunch-tg .lt-seg button.on[data-l="30"] { background: #f0a020; }
+.lunch-tg .lt-seg button.on[data-l="0"] { background: #e05a4f; }
 .lunch-tg.dim { opacity: 0.45; }
 .today-row { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--border); }
 .today-row:last-child { border-bottom: none; }
@@ -333,9 +333,10 @@ body, button, input, select, textarea { font-weight: 700; }
       <span class="t-label">실근무 <span style="font-size:10px;opacity:0.5">(점심+외출제외)</span></span>
       <span class="t-val" id="todayReal">-</span>
     </div>
-    <button type="button" class="lunch-tg" id="todayLunch" onclick="toggleLunch('today')">
-      <span class="lt-txt">🍱 점심 1시간 차감</span><span class="lt-sw"><span class="lt-st">켜짐</span><span class="lt-knob"></span></span>
-    </button>
+    <div class="lunch-tg" id="todayLunch">
+      <span class="lt-txt">🍱 점심 차감</span>
+      <span class="lt-seg"><button type="button" data-l="60" onclick="setLunch('today',60)">1시간</button><button type="button" data-l="30" onclick="setLunch('today',30)">30분</button><button type="button" data-l="0" onclick="setLunch('today',0)">없음</button></span>
+    </div>
     <!-- 외출 상세 목록 -->
     <div id="todayOutingList" style="margin-top:8px;display:none;">
       <div style="font-size:11px;color:var(--muted);margin-bottom:4px;letter-spacing:0.1em;">🚶 외출 기록</div>
@@ -397,9 +398,10 @@ body, button, input, select, textarea { font-weight: 700; }
       <div class="detail-row"><span class="detail-label">퇴근</span><span class="detail-val out" id="detailOut">--:--</span></div>
       <div class="detail-row"><span class="detail-label">외출</span><span class="detail-val" id="detailOuting" style="color:#b07d00;">-</span></div>
       <div class="detail-row"><span class="detail-label">실근무</span><span class="detail-val" id="detailReal">-</span></div>
-      <button type="button" class="lunch-tg" id="detailLunch" onclick="toggleLunch('detail')">
-        <span class="lt-txt">🍱 점심 1시간 차감</span><span class="lt-sw"><span class="lt-st">켜짐</span><span class="lt-knob"></span></span>
-      </button>
+      <div class="lunch-tg" id="detailLunch">
+        <span class="lt-txt">🍱 점심 차감</span>
+        <span class="lt-seg"><button type="button" data-l="60" onclick="setLunch('detail',60)">1시간</button><button type="button" data-l="30" onclick="setLunch('detail',30)">30분</button><button type="button" data-l="0" onclick="setLunch('detail',0)">없음</button></span>
+      </div>
       <!-- 외출 상세 -->
       <div id="detailOutingList" style="margin-top:6px;"></div>
     </div>
@@ -537,7 +539,7 @@ body, button, input, select, textarea { font-weight: 700; }
         <div class="acc-body">
           <p>① 홈 화면에서 <b>☀️ 출근</b> 버튼 탭 → 출근 기록</p>
           <p>② 퇴근할 때 <b>🌙 퇴근</b> 버튼 탭 → 퇴근 기록</p>
-          <p>③ 실근무시간은 점심 1시간이 자동으로 차감돼요. 점심을 먹고 출근한 날은 오늘 기록(또는 달력)의 <b>🍱 점심 1시간 차감</b>을 눌러 꺼 주세요</p>
+          <p>③ 실근무시간은 점심 1시간이 자동으로 차감돼요. 점심을 먹고 출근한 날은 오늘 기록(또는 달력)의 <b>🍱 점심 차감</b>에서 <b>30분</b> 또는 <b>없음</b>을 눌러 주세요</p>
           <p>④ 하루 1회씩만 기록해주세요</p>
         </div>
       </div>
@@ -794,7 +796,7 @@ function isOff(ds){ const d=new Date(ds+'T00:00:00').getDay(); return d===0||d==
 // 상태
 // ══════════════════════════════════════════
 // 앱 버전 = 마지막 업데이트 날짜 (앱을 고칠 때 이 날짜만 바꾸면 홈·도움말·백업에 모두 반영돼요)
-const APP_VERSION = '2026.12.22';
+const APP_VERSION = '2026.12.28';
 let settings = JSON.parse(localStorage.getItem('esop_settings')||'{}');
 let records  = JSON.parse(localStorage.getItem('esop_records') ||'[]');
 let taskList = JSON.parse(localStorage.getItem('esop_tasks2')  ||'[]');
@@ -830,11 +832,17 @@ function outingMins(outing){
 }
 
 // 점심 차감 분 (그날 기록에서 '점심 차감'을 끄면 0분)
-function lunchMins(noLunch){ return noLunch ? 0 : 60; }
+// 그날 점심 차감 분: 60(기본) / 30 / 0  — 예전 기록의 noLunch(끔)도 0분으로 읽어요
+function lunchOf(r){
+  if(!r) return 60;
+  if(r.lunch===0||r.lunch===30||r.lunch===60) return r.lunch;
+  return r.noLunch ? 0 : 60;
+}
+function lunchMins(v){ return (v===0||v===30||v===60) ? v : 60; }
 
-function calcReal(i,o,outing,noLunch){
+function calcReal(i,o,outing,lm){
   if(!i||!o) return '';
-  let m = toMins(o)-toMins(i)-lunchMins(noLunch)-outingMins(outing);
+  let m = toMins(o)-toMins(i)-lunchMins(lm)-outingMins(outing);
   if(m<0) m=0;
   return fmtMins(m);
 }
@@ -843,9 +851,9 @@ function calcRaw(i,o){
   let m=(toMins(o)-toMins(i)); if(m<0) m+=1440;
   return fmtMins(m);
 }
-function minsOf(i,o,outing,noLunch){
+function minsOf(i,o,outing,lm){
   if(!i||!o) return 0;
-  return Math.max(0, toMins(o)-toMins(i)-lunchMins(noLunch)-outingMins(outing));
+  return Math.max(0, toMins(o)-toMins(i)-lunchMins(lm)-outingMins(outing));
 }
 // 주말/공휴일 근무: 점심 1시간 자동 차감 없이 실제 근무시간만 계산
 function minsWeekend(i,o,outing){
@@ -1150,7 +1158,7 @@ function updateHomeUI(){
   const outing = e?.outing||[];
   const om = outingMins(outing);
   document.getElementById('todayOuting').textContent = om>0 ? fmtMins(om) : '-';
-  document.getElementById('todayReal').textContent   = e ? (calcReal(e.in,e.out,e.outing,e.noLunch)||'-') : '-';
+  document.getElementById('todayReal').textContent   = e ? (calcReal(e.in,e.out,e.outing,lunchOf(e))||'-') : '-';
   paintLunch('todayLunch', e);
 
   // 외출 상세 목록
@@ -1319,7 +1327,7 @@ function renderCal(){
     const isPast = ds < today;
     let diffLabel = '';
     if(!isOff(ds) && entry?.in && entry?.out){
-      const real = minsOf(entry.in, entry.out, entry.outing, entry.noLunch);
+      const real = minsOf(entry.in, entry.out, entry.outing, lunchOf(entry));
       const diff = real - 480; // 8h = 480분
       if(diff < 0){
         cls += ' short';
@@ -1371,7 +1379,7 @@ function selectDate(ds){
   document.getElementById('detailOut').textContent = entry.out ||'--:--';
   const om=outingMins(entry.outing||[]);
   document.getElementById('detailOuting').textContent = om>0 ? fmtMins(om) : '-';
-  document.getElementById('detailReal').textContent= calcReal(entry.in,entry.out,entry.outing,entry.noLunch)||'-';
+  document.getElementById('detailReal').textContent= calcReal(entry.in,entry.out,entry.outing,lunchOf(entry))||'-';
   paintLunch('detailLunch', entry);
 
   // 외출 상세 목록
@@ -1418,7 +1426,7 @@ function addOutingEdit(){
   // 화면 갱신
   const om=outingMins(entry.outing);
   document.getElementById('detailOuting').textContent = om>0?fmtMins(om):'-';
-  document.getElementById('detailReal').textContent   = calcReal(entry.in,entry.out,entry.outing,entry.noLunch)||'-';
+  document.getElementById('detailReal').textContent   = calcReal(entry.in,entry.out,entry.outing,lunchOf(entry))||'-';
   paintLunch('detailLunch', entry);
   renderDetailOutingList(entry);
   renderEditOutingList(entry);
@@ -1439,7 +1447,7 @@ function deleteOuting(idx){
   sendToSheet(entry);
   const om=outingMins(entry.outing);
   document.getElementById('detailOuting').textContent = om>0?fmtMins(om):'-';
-  document.getElementById('detailReal').textContent   = calcReal(entry.in,entry.out,entry.outing,entry.noLunch)||'-';
+  document.getElementById('detailReal').textContent   = calcReal(entry.in,entry.out,entry.outing,lunchOf(entry))||'-';
   paintLunch('detailLunch', entry);
   renderDetailOutingList(entry);
   renderEditOutingList(entry);
@@ -1510,7 +1518,7 @@ function saveEdit(){
   document.getElementById('detailOut').textContent = entry.out ||'--:--';
   const om2=outingMins(entry.outing||[]);
   document.getElementById('detailOuting').textContent = om2>0?fmtMins(om2):'-';
-  document.getElementById('detailReal').textContent= calcReal(entry.in,entry.out,entry.outing,entry.noLunch)||'-';
+  document.getElementById('detailReal').textContent= calcReal(entry.in,entry.out,entry.outing,lunchOf(entry))||'-';
   paintLunch('detailLunch', entry);
   updateHomeUI();
   renderCal();
@@ -1579,7 +1587,7 @@ function renderCalStats(){
   const monthly=records.filter(r=>r.date.startsWith(ms)&&r.in&&r.out);
   const workedDays=monthly.length;
   let totalMins=0,shortDays=0;
-  monthly.forEach(r=>{ const m=minsOf(r.in,r.out,r.outing,r.noLunch); totalMins+=m; if(m<480)shortDays++; });
+  monthly.forEach(r=>{ const m=minsOf(r.in,r.out,r.outing,lunchOf(r)); totalMins+=m; if(m<480)shortDays++; });
   const th=Math.floor(totalMins/60),tm=totalMins%60;
   const avg=workedDays?Math.floor(totalMins/workedDays):0;
   const today=todayKey();
@@ -1610,13 +1618,15 @@ function renderCalStats(){
       const isWeekend = (dow===0 || dow===6);
       const isHoliday = HOLIDAYS.has(cur3);
       const e3 = records.find(r=>r.date===cur3 && r.in && r.out);
+      // 오늘은 퇴근 기록이 있을 때만 포함 (근무 중에 -8h로 잡히던 오류 수정)
+      if(cur3===today && !e3) break;
 
       if(isWeekend || isHoliday){
         // 주말/공휴일: 목표 0, 인정 = 실근무(점심 차감 없음) → 전부 누적 플러스
         diffMins += e3 ? minsWeekend(e3.in, e3.out, e3.outing) : 0;
       } else {
         // 평일: 목표 8h, 인정 = 실근무(점심 1h 차감) → diff = worked - 480
-        diffMins += (e3 ? minsOf(e3.in, e3.out, e3.outing, e3.noLunch) : 0) - 480;
+        diffMins += (e3 ? minsOf(e3.in, e3.out, e3.outing, lunchOf(e3)) : 0) - 480;
       }
 
       const tmp = new Date(cur3+'T00:00:00'); tmp.setDate(tmp.getDate()+1);
@@ -1643,7 +1653,7 @@ function renderCalStats(){
       const isWeekend = (dow===0 || dow===6);
       const isHoliday = HOLIDAYS.has(r.date);
       if(isWeekend || isHoliday) diffMins += minsWeekend(r.in, r.out, r.outing);
-      else diffMins += (minsOf(r.in, r.out, r.outing, r.noLunch) - 480);
+      else diffMins += (minsOf(r.in, r.out, r.outing, lunchOf(r)) - 480);
     });
     const absD = Math.abs(diffMins);
     const ah = Math.floor(absD/60), am = absD%60;
@@ -1699,7 +1709,7 @@ function renderCalStats(){
   const cutoff = today < curTask.end ? today : curTask.end;
   const taskRecords = records.filter(r=>r.date>=curTask.start&&r.date<=cutoff&&r.in&&r.out);
   let actualMins=0;
-  taskRecords.forEach(r=>{ actualMins+=minsOf(r.in,r.out,r.outing,r.noLunch); });
+  taskRecords.forEach(r=>{ actualMins+=minsOf(r.in,r.out,r.outing,lunchOf(r)); });
 
   // 남은 근무일 (오늘 이후 ~ 종료일)
   const tomorrow=new Date(today+'T00:00:00'); tomorrow.setDate(tomorrow.getDate()+1);
@@ -1724,29 +1734,28 @@ function renderCalStats(){
 }
 
 // ══════════════════════════════════════════
-// 점심 1시간 차감 켜기/끄기 (그날 기록마다 따로)
+// 점심 차감 1시간 / 30분 / 없음 (그날 기록마다 따로)
 // ══════════════════════════════════════════
 function paintLunch(id, entry){
   const el=document.getElementById(id); if(!el) return;
-  const off=!!(entry&&entry.noLunch);
-  el.classList.toggle('off',off);
+  const v=lunchOf(entry);
+  el.querySelectorAll('[data-l]').forEach(b=>b.classList.toggle('on',+b.dataset.l===v));
   el.classList.toggle('dim',!(entry&&entry.in));
-  el.querySelector('.lt-st').textContent=off?'꺼짐':'켜짐';
-  el.querySelector('.lt-txt').textContent=off?'🍱 점심 차감 안 함':'🍱 점심 1시간 차감';
 }
-function toggleLunch(where){
+function setLunch(where, v){
   const ds = where==='today' ? todayKey() : selectedDate;
   const entry = ds && getEntry(ds);
   if(!entry || !entry.in){ showToast('출근 기록이 있어야 바꿀 수 있어요','info'); return; }
-  entry.noLunch = !entry.noLunch;
+  if(lunchOf(entry)===v) return;
+  entry.lunch = v; delete entry.noLunch;
   saveRecords(); updateHomeUI();
   if(selectedDate){
     const se=getEntry(selectedDate)||{};
-    document.getElementById('detailReal').textContent=calcReal(se.in,se.out,se.outing,se.noLunch)||'-';
+    document.getElementById('detailReal').textContent=calcReal(se.in,se.out,se.outing,lunchOf(se))||'-';
     paintLunch('detailLunch',se);
     try{ renderCal(); renderCalStats(); }catch(e){}
   }
-  showToast(entry.noLunch?'🍱 이날은 점심 1시간을 빼지 않아요':'🍱 점심 1시간을 다시 빼요','success');
+  showToast(v===60?'🍱 점심 1시간을 빼요':v===30?'🍱 점심 30분만 빼요':'🍱 이날은 점심을 빼지 않아요','success');
   sendToSheet(entry);
 }
 
@@ -1758,8 +1767,9 @@ function sheetPayload(entry){
   return {
     date:entry.date, in:entry.in||'', out:entry.out||'',
     total:calcRaw(entry.in,entry.out),
-    real:calcReal(entry.in,entry.out,entry.outing,entry.noLunch),
-    noLunch: entry.noLunch ? 1 : 0,
+    real:calcReal(entry.in,entry.out,entry.outing,lunchOf(entry)),
+    lunch: lunchOf(entry),
+    noLunch: lunchOf(entry)===0 ? 1 : 0,
     task:entry.task||'',
     outing: om>0 ? fmtMins(om) : '',
     outingDetail: (entry.outing||[]).map(o=>`${o.out}→${o.back||'?'}${o.memo?'('+o.memo+')':''}`).join(', ')
@@ -1887,7 +1897,7 @@ async function loadRecordsFromSheet(){
       const e=getEntry(r.date);
       if(!e){
         const t=getTaskForDate(r.date);
-        records.push({date:r.date, in:r.in||null, out:r.out||null, task:t?.name||'', ...(r.noLunch?{noLunch:true}:{})});
+        records.push({date:r.date, in:r.in||null, out:r.out||null, task:t?.name||'', ...((r.lunch===0||r.lunch===30)?{lunch:r.lunch}:(r.noLunch?{lunch:0}:{}))});
         added++;
       } else {
         let ch=false;
@@ -1992,7 +2002,7 @@ function toggleAcc(header){
 function copyGsCode(){
   const code = `// ═══════════════════════════════════════════════════════════
 // 출퇴근 기록 자동화 - Google Apps Script 최종본
-// 기능: 출퇴근 기록 | 점심 1h 차감(날마다 끄기 가능, G열 '점심') | 공휴일/주말 빨간폰트
+// 기능: 출퇴근 기록 | 점심 차감 1시간/30분/없음(날마다 선택, G열 '점심') | 공휴일/주말 빨간폰트
 //       월별 법정근무일/목표시간 요약 | 8h 미달 체크
 // ═══════════════════════════════════════════════════════════
 
@@ -2101,10 +2111,10 @@ function minsToStr(mins) {
 }
 
 // 실근무시간 계산 (점심 1시간 차감)
-// noLunch=true 이면 그날은 점심을 빼지 않음 (앱에서 '점심 1시간 차감'을 끈 날)
-function calcReal(inT, outT, noLunch) {
+// lunch = 그날 점심 차감 분 (60 기본 / 30 / 0) — 앱에서 날마다 고를 수 있어요
+function calcReal(inT, outT, lunch) {
   if (!inT || !outT) return '';
-  const mins = timeToMins(outT) - timeToMins(inT) - (noLunch ? 0 : 60);
+  const mins = timeToMins(outT) - timeToMins(inT) - lunchVal(lunch);
   return minsToStr(Math.max(0, mins));
 }
 
@@ -2141,9 +2151,9 @@ function updateSummary(sheet) {
 
     const inT  = String(sheet.getRange(i, 2).getValue() || '');
     const outT = String(sheet.getRange(i, 3).getValue() || '');
-    const noL  = isNoLunch(sheet.getRange(i, 7).getValue());
+    const lm   = lunchFromCell(sheet.getRange(i, 7).getValue());
     if (inT.includes(':') && outT.includes(':')) {
-      const realMins = timeToMins(outT) - timeToMins(inT) - (noL ? 0 : 60); // 점심 1h 차감 (끈 날은 0)
+      const realMins = timeToMins(outT) - timeToMins(inT) - lm; // 점심 차감 (그날 고른 값)
       actualMins += Math.max(0, realMins);
       workedDays++;
     }
@@ -2201,10 +2211,18 @@ function updateSummary(sheet) {
 // ───────────────────────────────────────────────────────────
 // 4. 행 스타일 적용
 // ───────────────────────────────────────────────────────────
-// G열 '점심' 칸에 '차감 안 함'이 적혀 있으면 그날은 점심을 빼지 않음
-function isNoLunch(v) { return String(v || '').indexOf('안') >= 0; }
+// 점심 차감 분 정리: 60 / 30 / 0 이 아니면 60(기본)
+function lunchVal(v) { v = Number(v); return (v === 0 || v === 30 || v === 60) ? v : 60; }
+// G열 '점심' 칸 읽기: '차감 안 함' → 0, '30분' → 30, 빈칸 → 60
+function lunchFromCell(v) {
+  const t = String(v || '');
+  if (t.indexOf('안') >= 0) return 0;
+  if (t.indexOf('30') >= 0) return 30;
+  return 60;
+}
+function lunchToCell(m) { return m === 0 ? '차감 안 함' : m === 30 ? '30분' : ''; }
 
-function applyRowStyle(sheet, row, dateStr, inT, outT, noLunch) {
+function applyRowStyle(sheet, row, dateStr, inT, outT, lunch) {
   // 전체 폰트 초기화
   sheet.getRange(row, 1, 1, 7).setFontColor('#000000').setBackground('#ffffff');
 
@@ -2215,7 +2233,7 @@ function applyRowStyle(sheet, row, dateStr, inT, outT, noLunch) {
 
   } else if (inT && outT && String(inT).includes(':') && String(outT).includes(':')) {
     // 근무일 → 8h 달성 여부
-    const realMins = timeToMins(outT) - timeToMins(inT) - (noLunch ? 0 : 60);
+    const realMins = timeToMins(outT) - timeToMins(inT) - lunchVal(lunch);
     const achieved = realMins >= 480; // 8시간 = 480분
 
     sheet.getRange(row, 6)
@@ -2267,9 +2285,11 @@ function saveRecordData(data) {
   }
   if (targetRow < 0) targetRow = Math.max(lastRow + 1, 5);
 
-  // 점심 차감 여부: 앱이 보내면 그 값, 예전 앱이라 안 보내면 시트에 적힌 값 그대로
-  const noLunch = ('noLunch' in data) ? !!Number(data.noLunch) : isNoLunch(sheet.getRange(targetRow, 7).getValue());
-  const real  = calcReal(inT, outT, noLunch);
+  // 점심 차감 분: 앱이 보내면 그 값, 예전 앱이라 안 보내면 시트에 적힌 값 그대로
+  const lunch = ('lunch' in data) ? lunchVal(data.lunch)
+              : ('noLunch' in data) ? (Number(data.noLunch) ? 0 : 60)
+              : lunchFromCell(sheet.getRange(targetRow, 7).getValue());
+  const real  = calcReal(inT, outT, lunch);
 
   // 날짜·시간은 글자 그대로 저장 (시트가 날짜/시각으로 바꾸지 않도록)
   sheet.getRange(targetRow, 1, 1, 3).setNumberFormat('@');
@@ -2278,9 +2298,9 @@ function saveRecordData(data) {
   if (outT)  sheet.getRange(targetRow, 3).setValue(outT);
   if (total) sheet.getRange(targetRow, 4).setValue(total);
   if (real)  sheet.getRange(targetRow, 5).setValue(real);
-  sheet.getRange(targetRow, 7).setValue(noLunch ? '차감 안 함' : '');
+  sheet.getRange(targetRow, 7).setValue(lunchToCell(lunch));
 
-  applyRowStyle(sheet, targetRow, date, inT, outT, noLunch);
+  applyRowStyle(sheet, targetRow, date, inT, outT, lunch);
   updateSummary(sheet);
   return { result: 'success', sheet: sheet.getName(), row: targetRow };
 }
@@ -2391,7 +2411,8 @@ function doGet(e) {
         const cur = map[date] || { date: date, in: '', out: '' };
         if (inT)  cur.in  = inT;
         if (outT) cur.out = outT;
-        if (isNoLunch(disp[i][6])) cur.noLunch = true;
+        const lm = lunchFromCell(disp[i][6]);
+        if (lm !== 60) { cur.lunch = lm; if (lm === 0) cur.noLunch = true; }
         map[date] = cur;
       });
       const records = Object.keys(map).sort().map(k => map[k]);
