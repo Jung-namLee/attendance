@@ -796,7 +796,7 @@ function isOff(ds){ const d=new Date(ds+'T00:00:00').getDay(); return d===0||d==
 // 상태
 // ══════════════════════════════════════════
 // 앱 버전 = 마지막 업데이트 날짜 (앱을 고칠 때 이 날짜만 바꾸면 홈·도움말·백업에 모두 반영돼요)
-const APP_VERSION = '2026.12.28-2';
+const APP_VERSION = '2026.12.28-3';
 let settings = JSON.parse(localStorage.getItem('esop_settings')||'{}');
 let records  = JSON.parse(localStorage.getItem('esop_records') ||'[]');
 let taskList = JSON.parse(localStorage.getItem('esop_tasks2')  ||'[]');
@@ -1606,8 +1606,8 @@ function renderCalStats(){
   //   주말/공휴일: 목표 8h, 인정 = 8h + 추가 실근무(기록 있으면)
   let accumHtml, accumLabel;
   if(curTaskForStat){
-    // 종료 기준: 오늘과 과제 종료일 중 빠른 날
-    let endDate = today <= curTaskForStat.end ? today : curTaskForStat.end;
+    // 종료 기준: 과제 종료일까지 보되, 오늘 이후는 미리 입력한 기록이 있는 날만 더해요
+    let endDate = curTaskForStat.end;
 
     let diffMins = 0; // 인정 - 목표 누적
     let cur3 = curTaskForStat.start;
@@ -1618,10 +1618,12 @@ function renderCalStats(){
       const isWeekend = (dow===0 || dow===6);
       const isHoliday = HOLIDAYS.has(cur3);
       const e3 = records.find(r=>r.date===cur3 && r.in && r.out);
-      // 오늘은 퇴근 기록이 있을 때만 포함 (근무 중에 -8h로 잡히던 오류 수정)
-      if(cur3===today && !e3) break;
+      // 오늘·미래 날짜는 퇴근까지 기록된 날만 포함 (근무 중 -8h, 미리 입력한 날 누락 오류 수정)
+      const skip = (cur3 >= today && !e3);
 
-      if(isWeekend || isHoliday){
+      if(skip){
+        // 아직 기록이 없는 오늘/앞으로의 날은 계산하지 않음
+      } else if(isWeekend || isHoliday){
         // 주말/공휴일: 목표 0, 인정 = 실근무(점심 차감 없음) → 전부 누적 플러스
         diffMins += e3 ? minsWeekend(e3.in, e3.out, e3.outing) : 0;
       } else {
