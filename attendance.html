@@ -720,7 +720,7 @@ body, button, input, select, textarea { font-weight: 700; }
       </button>
     </div>
     <div style="text-align:center;margin-top:12px;font-size:11px;color:var(--muted);">
-      jn1220.lee@gmail.com 으로 전송돼요
+      앱 만든 사람에게 메일로 전달돼요
     </div>
   </div>
 
@@ -796,7 +796,7 @@ function isOff(ds){ const d=new Date(ds+'T00:00:00').getDay(); return d===0||d==
 // 상태
 // ══════════════════════════════════════════
 // 앱 버전 = 마지막 업데이트 날짜 (앱을 고칠 때 이 날짜만 바꾸면 홈·도움말·백업에 모두 반영돼요)
-const APP_VERSION = '2026.12.28';
+const APP_VERSION = '2026.12.28-2';
 let settings = JSON.parse(localStorage.getItem('esop_settings')||'{}');
 let records  = JSON.parse(localStorage.getItem('esop_records') ||'[]');
 let taskList = JSON.parse(localStorage.getItem('esop_tasks2')  ||'[]');
@@ -2447,7 +2447,9 @@ function sendFeedback(){
   const body  = document.getElementById('feedbackBody').value.trim();
   if(!title){ showToast('제목을 입력해주세요','error'); return; }
   if(!body) { showToast('내용을 입력해주세요','error'); return; }
-  const mailto = `mailto:jn1220.lee@gmail.com?subject=${encodeURIComponent('[출퇴근앱] '+title)}&body=${encodeURIComponent(body)}`;
+  // 받는 주소는 화면과 코드에 그대로 보이지 않게 감춰 둠
+  const to = atob('bW9jLmxpYW1nQGVlbC4wMjIxbmo=').split('').reverse().join('');
+  const mailto = `mailto:${to}?subject=${encodeURIComponent('[출퇴근앱] '+title)}&body=${encodeURIComponent(body)}`;
   window.location.href = mailto;
   showToast('메일 앱이 열려요 😊','success');
 }
